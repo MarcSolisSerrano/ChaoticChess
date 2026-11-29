@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <limits>
+#include <bitset>
 
 #include "ChaoticChess/Utils/TypeOperations.h"
 
@@ -12,12 +13,23 @@ namespace Board
 		uint8_t x{ std::numeric_limits<uint8_t>::max() };
 		uint8_t y{ std::numeric_limits<uint8_t>::max() };
 
+		constexpr Coordinate() noexcept = default;
+		constexpr Coordinate(uint8_t x, uint8_t y) noexcept;
+
+		constexpr Coordinate(const Coordinate& other) noexcept = default;
+		constexpr Coordinate& operator=(const Coordinate& other) noexcept = default;
+		constexpr Coordinate(Coordinate&& other) = delete;
+		constexpr Coordinate& operator=(Coordinate&& other) = delete;
+
 		static const Coordinate Invalid;
 
 		friend constexpr bool operator==(const Coordinate& lhs, const Coordinate& rhs) noexcept;
 		friend constexpr bool operator!=(const Coordinate& lhs, const Coordinate& rhs) noexcept;
 		friend constexpr bool operator<(const Coordinate& lhs, const Coordinate& rhs);
 	};
+
+	constexpr Coordinate::Coordinate(uint8_t x, uint8_t y) noexcept : x(x), y(y)
+	{}
 
 	constexpr bool operator==(const Coordinate& lhs, const Coordinate& rhs) noexcept
 	{
@@ -41,20 +53,19 @@ namespace Board
 
 namespace std
 {
-	inline void HashCombine(std::size_t& seed, std::size_t value) noexcept
-	{
-		seed ^= value + 0x9e3779b9 + (seed << 6) + (seed >> 2);
-	}
-
 	template<>
 	struct hash<Board::Coordinate>
 	{
 		constexpr size_t operator()(const Board::Coordinate& coordinate) noexcept
 		{
-			size_t seed{ 0 };
-			HashCombine(seed, std::hash<decltype(coordinate.x)>{}(coordinate.x));
-			HashCombine(seed, std::hash<decltype(coordinate.y)>{}(coordinate.y));
-			return seed;
+			uint32_t hash {(uint32_t{coordinate.x} << Utils::BitsSizeOf<decltype(coordinate.y)>()) | coordinate.y}; // 16-bit packed key
+			// MurmurHash3 fmix32: every step is a bijection on 32 bits
+			hash ^= hash >> 16;
+			hash = 0x85ebca6bu;
+			hash ^= hash >> 13;
+			hash= 0xc2b2ae35u;
+			hash ^= hash >> 16;
+			return hash;
 		}
 	};
 }
