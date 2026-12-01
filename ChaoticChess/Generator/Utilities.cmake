@@ -67,6 +67,7 @@ function(AddLibraryToCurrentTestProject root_dir source_dir)
 	target_link_libraries(${PROJECT_NAME} PRIVATE GTest::gtest_main GTest::gmock)
 	target_compile_definitions(${PROJECT_NAME} PRIVATE USING_GTEST)
 	include(GoogleTest)
+	gtest_discover_tests(${PROJECT_NAME})
 endfunction()
 
 function(AddExecutableToCurrentProject root_dir code_files public_include_dirs)
@@ -81,31 +82,36 @@ function(SetLibraryCppStandard target_name cpp_standard)
 		CXX_STANDARD_REQUIRED ON)
 endfunction()
 
-function(SetCompileOptionsMSVC project_name)
+function(SetCompileOptionsMSVC project_name  is_test_project)
 	target_compile_options(${project_name} PUBLIC /bigobj)
 	target_compile_options(${project_name} PRIVATE /WX)	#Enable Warnings as errors
 
 	#Enable Address sanitizer on Debug
 	EnableAddressSanitizerMSVC(${project_name})
+	if(is_test_project)
+		EnableAddressSanitizerMSVC(gtest)
+    	EnableAddressSanitizerMSVC(gmock)
+    	EnableAddressSanitizerMSVC(gtest_main)
+    	EnableAddressSanitizerMSVC(gmock_main)
+
+    	DeployMSVCAddressSanitizerRuntime(${project_name})	#Allow compatibility with VisualStudio's Test Explorer window
+	endif()
 
     target_link_options(${project_name} PRIVATE		#Incremental is incompatible with Adress Sanitizer
         "$<$<CONFIG:Debug>:/INCREMENTAL:NO>"
     )
 endfunction()
 
-function(SetCompileOptionsGNU project_name)
+function(SetCompileOptionsGNU project_name is_test_project)
 	target_compile_options(${project_name} PRIVATE -Werror)	#Enable Warnings as errors
 
 	#Enable Address sanitizer on Debug
 	EnableAddressSanitizerGNU(${project_name})
-endfunction()
-
-#On Debug only
-function(EnableAddressSanitizer target_name)
-    if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    	EnableAddressSanitizerMSVC(${target_name})
-    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    	EnableAddressSanitizerGNU(${target_name})
+	if(is_test_project)
+		EnableAddressSanitizerGNU(gtest)
+    	EnableAddressSanitizerGNU(gmock)
+    	EnableAddressSanitizerGNU(gtest_main)
+    	EnableAddressSanitizerGNU(gmock_main)
 	endif()
 endfunction()
 
@@ -128,6 +134,34 @@ function(EnableAddressSanitizerGNU target_name)
     )
 endfunction()
 
+#Deploy MSVC AddressSanitizer runtime for Windows test executables
+function(DeployMSVCAddressSanitizerRuntime target_name)
+    if(WIN32 AND MSVC)
+
+     	#Detect target architecture
+        if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+            set(ASAN_ARCH x86_64)
+        elseif(CMAKE_SIZEOF_VOID_P EQUAL 4)
+            set(ASAN_ARCH i386)
+        else()
+            message(FATAL_ERROR "Unsupported architecture for MSVC AddressSanitizer")
+        endif()
+
+        get_filename_component(MSVC_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)	#Locate MSVC compiler directory
+        set(ASAN_RUNTIME_DLL "${MSVC_BIN_DIR}/clang_rt.asan_dynamic-${ASAN_ARCH}.dll") #Locate matching AddressSanitizer runtime
+
+        if(NOT EXISTS "${ASAN_RUNTIME_DLL}")
+            message(FATAL_ERROR "MSVC AddressSanitizer runtime not found: ${ASAN_RUNTIME_DLL}")
+        endif()
+
+        add_custom_command(TARGET ${target_name} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different 
+            	"${ASAN_RUNTIME_DLL}" "$<TARGET_FILE_DIR:${target_name}>"
+            COMMENT "Deploying MSVC AddressSanitizer runtime"
+            VERBATIM
+        )
+    endif()
+endfunction()
 
 function(GetProjectExternalPath full_path out_external_path)
 	get_filename_component(current_path "${full_path}" ABSOLUTE)
