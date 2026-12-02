@@ -1,0 +1,42 @@
+name: Test project
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build and Run Google tests
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            git
+
+      - name: Setup CMake
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: '3.20.6'
+
+      - name: Check environment
+        run: |
+          g++ --version
+          cmake --version
+
+      - name: Build and run tests
+        working-directory: ChaoticChess/Generator
+        run: |
+          bash Generator.sh test "Unix Makefiles"
