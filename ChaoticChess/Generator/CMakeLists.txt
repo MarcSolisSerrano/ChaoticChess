@@ -14,6 +14,7 @@ set(SOURCE_DIR ${ROOT_DIR}/Source)
 set(CODE_DIR ${SOURCE_DIR}/Code)
 set(TEST_DIR ${SOURCE_DIR}/Test)
 set(BUILDING_PROJECT_NAME ${ProjectId})
+set(CPP_STANDARD 20) #Select which C++ version you want
 
 
 #Optional params
@@ -36,33 +37,28 @@ if(TEST)
 
 	#Generate GoogleTest Project
 	project(${BUILDING_PROJECT_NAME})
+ 	enable_testing()
 
-	if (MSVC)
-		# Use MultiThreadedDebugDLL for Debug config
-		set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")  # /MD
+	if (MSVC)	#Runtime config (must be done before targets creation)
+		set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")  #Use MultiThreadedDebugDLL for Debug config
 		set(gtest_force_shared_crt ON CACHE BOOL "Use shared CRT for GoogleTest" FORCE)
 	endif()
 
-	set(gtest_force_shared_crt on)
 	FetchContent_MakeAvailable(googletest)	#Adds googletests to the build
-	EnableAddressSanitizer(gtest)
-    EnableAddressSanitizer(gmock)
-    EnableAddressSanitizer(gtest_main)
-    EnableAddressSanitizer(gmock_main)
 	AddLibraryToCurrentTestProject(${ROOT_DIR} "${SOURCE_DIR}")
-	SetLibraryCppStandard(${BUILDING_PROJECT_NAME} 20)
+	SetLibraryCppStandard(${BUILDING_PROJECT_NAME} ${CPP_STANDARD})
 else()
 	message(Building " ${BUILDING_PROJECT_NAME}")
 	#Generate Main Project
 	project(${BUILDING_PROJECT_NAME})
 	AddLibraryToCurrentProject(${ROOT_DIR} "${CODE_DIR}")
-	SetLibraryCppStandard(${BUILDING_PROJECT_NAME} 20)
+	SetLibraryCppStandard(${BUILDING_PROJECT_NAME} ${CPP_STANDARD})
 endif()
 
 
 #Set options
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-	SetCompileOptionsMSVC(${BUILDING_PROJECT_NAME})
+	SetCompileOptionsMSVC(${BUILDING_PROJECT_NAME} ${TEST})
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-	SetCompileOptionsGNU(${BUILDING_PROJECT_NAME})
+	SetCompileOptionsGNU(${BUILDING_PROJECT_NAME} ${TEST})
 endif()

@@ -173,10 +173,14 @@ fi
 if [[ "$BUILD_TARGET" == "all" || "$BUILD_TARGET" == "test" ]]; then
     configure_build "$GENERATOR" "$BUILD_TEST_DIR" "TEST" ON || return $?
 
-    # Ask whether to compile and run tests
-    printf '\n'
-    read -r -n1 -p "Do you want to build and run the tests? [Y/N]: " RUN_TESTS
-    printf '\n'
+    if [[ -t 0 ]]; then #Asks ONLY if input available (e.g. disabled on github action command)
+        # Ask whether to compile and run tests
+        printf '\n'
+        read -r -n1 -p "Do you want to build and run the tests? [Y/N]: " RUN_TESTS
+        printf '\n'
+    else
+        RUN_TESTS="Y"
+    fi
 
     if [[ "$RUN_TESTS" =~ ^[Yy]$ ]]; then
         printf '%s\n' "Building tests..."
@@ -203,7 +207,9 @@ fi
 
 TITLE "$STATUS_MESSAGE"
 
-printf '%s\n' "Press ENTER to close this window."
-read -r
+if [[ -t 0 ]]; then #Asks ONLY if input available (e.g. disabled on github action command)
+    printf '%s\n' "Press ENTER to close this window."
+    read -r
+fi
 
 exit "$EXIT_CODE"
