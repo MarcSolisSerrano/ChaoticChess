@@ -32,14 +32,13 @@ namespace Movement
 
 		for (auto&& allowedRule : _allowedMovementRules)
 		{
-			for (auto&& allowedPositions : allowedRule->GetPositions(current))
-			{
-				validPositions.emplace(allowedPositions);
-			}
+			allowedRule->OnPositions(current, [&validPositions](const Board::Coordinate coordinate) {validPositions.emplace(coordinate); });
 		}
 
 		for (auto&& forbiddenRule : _forbiddenMovementRules)
 		{
+			forbiddenRule->LoadPositions(current, validPositions);
+
 			for (auto&& forbiddenPositions : forbiddenRule->GetPositions(current))
 			{
 				validPositions.erase(forbiddenPositions);

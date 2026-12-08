@@ -1,5 +1,5 @@
 #pragma once
-#include <vector>
+#include <functional>
 
 #include "ChaoticChess/Movement/MovementDefinitions.h"
 
@@ -16,7 +16,8 @@ namespace Movement
 	public:
 		virtual ~MovementRule() = default;
 		virtual bool ContainsPosition(const Board::Coordinate current, const Board::Coordinate target) const = 0;
-		virtual std::vector<Board::Coordinate> GetPositions(const Board::Coordinate current) const = 0;
+		// Execute action per position
+		virtual void OnPositions(const Board::Coordinate current, std::function<void(const Board::Coordinate)> action) const = 0;
 
 		friend bool operator==(const MovementRule& lhs, const MovementRule& rhs) noexcept;
 
