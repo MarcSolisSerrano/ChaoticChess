@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <type_traits>
 
-namespace Utils
+namespace Utils::Type
 {
     template <typename T>
     concept is_primitive_type = std::is_arithmetic_v<T> || std::is_enum_v<T>;

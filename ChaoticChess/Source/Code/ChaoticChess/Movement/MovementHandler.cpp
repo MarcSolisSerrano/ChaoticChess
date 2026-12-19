@@ -32,17 +32,18 @@ namespace Movement
 
 		for (auto&& allowedRule : _allowedMovementRules)
 		{
-			allowedRule->OnPositions(current, [&validPositions](const Board::Coordinate coordinate) {validPositions.emplace(coordinate); });
+			allowedRule->OnPositions(current, [&validPositions](const Board::Coordinate coordinate)
+			{
+				validPositions.emplace(coordinate);
+			});
 		}
 
 		for (auto&& forbiddenRule : _forbiddenMovementRules)
 		{
-			forbiddenRule->LoadPositions(current, validPositions);
-
-			for (auto&& forbiddenPositions : forbiddenRule->GetPositions(current))
+			forbiddenRule->OnPositions(current, [&validPositions](const Board::Coordinate coordinate)
 			{
-				validPositions.erase(forbiddenPositions);
-			}
+				validPositions.erase(coordinate);
+			});
 		}
 
 		return validPositions;
@@ -58,7 +59,7 @@ namespace Movement
 			}
 		}
 
-		_allowedMovementRules.push_back(std::move(movementRule));
+		_allowedMovementRules.Push(std::move(movementRule));
 	}
 
 	void MovementHandler::ForbidMovement(std::unique_ptr<MovementRule> movementRule)
@@ -71,7 +72,6 @@ namespace Movement
 			}
 		}
 
-		_forbiddenMovementRules.push_back(std::move(movementRule));
+		_forbiddenMovementRules.Push(std::move(movementRule));
 	}
-
 }

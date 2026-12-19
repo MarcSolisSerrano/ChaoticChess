@@ -1,7 +1,7 @@
 #pragma once
 #include <type_traits>
 
-namespace Utils
+namespace Utils::Type
 {
 	template <typename T>
 	consteval size_t BitsSizeOf() noexcept

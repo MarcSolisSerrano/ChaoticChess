@@ -1,8 +1,8 @@
 #pragma once
 
-#include "ChaoticChess/Utils/TypeDefinitions.h"
+#include "ChaoticChess/Utils/Type/TypeDefinitions.h"
 
-namespace Utils
+namespace Utils::Type
 {
 	template <typename T>
 	consteval std::size_t BitsSizeOf() noexcept
